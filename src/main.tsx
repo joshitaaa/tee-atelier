@@ -17,6 +17,7 @@ import { ShopPage } from '@/pages/ShopPage';
 import { ProductPage } from '@/pages/ProductPage';
 import { CartPage } from '@/pages/CartPage';
 import { OrderConfirmationPage } from '@/pages/OrderConfirmation';
+import { AdminOrdersPage } from '@/pages/AdminOrdersPage';
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
@@ -42,6 +43,11 @@ const router = createBrowserRouter([
   {
     path: "/order-confirmation/:orderId",
     element: <OrderConfirmationPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/admin",
+    element: <AdminOrdersPage />,
     errorElement: <RouteErrorBoundary />,
   },
 ]);

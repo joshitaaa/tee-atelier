@@ -13,6 +13,7 @@ import { useCartStore } from '@/hooks/use-cart';
 import { toast } from 'sonner';
 import { loadPayPalSDK } from '@/lib/paypal-client';
 import { motion } from 'framer-motion';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 async function fetchProductBySlug(slug: string) {
   return api<Product>(`/api/products/slug/${slug}`);
 }
@@ -108,22 +109,20 @@ export function ProductPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-8 md:py-10 lg:py-12">
             <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-              <div>
-                <motion.div 
-                  className="aspect-square rounded-lg overflow-hidden mb-4 shadow-lg"
-                  whileHover={{ scale: 1.02 }}
-                >
-                  <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
-                </motion.div>
-                <div className="grid grid-cols-4 gap-4">
+              <Carousel className="w-full">
+                <CarouselContent>
                   {product.images.map((img, i) => (
-                    <div key={i} className="aspect-square rounded-md overflow-hidden border-2 border-transparent hover:border-primary transition cursor-pointer">
-                      <img src={img} alt={`${product.name} view ${i + 1}`} className="w-full h-full object-cover" />
-                    </div>
+                    <CarouselItem key={i}>
+                      <div className="aspect-square rounded-lg overflow-hidden shadow-lg">
+                        <img src={img} alt={`${product.name} view ${i + 1}`} className="w-full h-full object-cover" />
+                      </div>
+                    </CarouselItem>
                   ))}
-                </div>
-              </div>
-              <div>
+                </CarouselContent>
+                <CarouselPrevious className="left-4" />
+                <CarouselNext className="right-4" />
+              </Carousel>
+              <div className="lg:sticky top-24 self-start">
                 <h1 className="text-3xl lg:text-4xl font-bold font-display mb-2">{product.name}</h1>
                 <div className="flex items-center gap-4 mb-4">
                   <div className="flex items-center">

@@ -48,8 +48,11 @@ export class ProductEntity extends IndexedEntity<Product> {
     rating: 0,
   };
   static seedData = MOCK_PRODUCTS;
-  static override keyOf(state: Product): string {
-    return state.slug;
+  // FIX: Override keyOf with a compatible signature to resolve TS2417
+  // We use a type assertion to safely access the 'slug' property.
+  static override keyOf<U extends { id: string }>(state: U): string {
+    const product = state as Product;
+    return product.slug || product.id;
   }
 }
 // ORDER ENTITY
