@@ -2,7 +2,7 @@
 
 A polished T-shirt storefront with PayPal sandbox checkout, built on Cloudflare Workers + Durable Object and a visually stunning frontend.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/joshitaaa/tee-atelier)
 
 Tee Atelier is a visually exceptional, small e-commerce storefront for selling high-quality T-shirts. It features a mobile-first design with a hero section, product showcase grid, product detail pages, collapsible sidebar filters, persistent cart management, and PayPal Checkout integration using the PayPal JS SDK in sandbox mode. Persistence for products and orders is handled via a single Global Durable Object on Cloudflare Workers. The UI emphasizes modern typography, smooth micro-interactions, responsive layouts, and accessible design.
 
@@ -121,7 +121,7 @@ Deploy to Cloudflare Workers for edge performance and global persistence.
    - Add PayPal production keys: `wrangler secret put PAYPAL_CLIENT_ID`.
    - View logs: `wrangler tail`.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/joshitaaa/tee-atelier)
 
 For production hardening, enable analytics, add error monitoring, and implement webhooks for order updates.
 
