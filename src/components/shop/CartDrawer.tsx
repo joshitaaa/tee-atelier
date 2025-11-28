@@ -9,7 +9,7 @@ import { formatCurrency } from '@/lib/format';
 import { api } from '@/lib/api-client';
 import { loadPayPalSDK } from '@/lib/paypal-client';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from 'sonner';interface ShoppingCartProps {children?: React.ReactNode;className?: string;style?: React.CSSProperties;[key: string]: unknown;}
 export function CartDrawer() {
   const isOpen = useIsCartDrawerOpen();
   const setDrawerOpen = useCartStore((s) => s.setDrawerOpen);
@@ -27,23 +27,23 @@ export function CartDrawer() {
     if (isPayPalReady && isOpen && items.length > 0) {
       const paypalButtonContainer = document.getElementById('paypal-button-container-drawer');
       if (paypalButtonContainer) {
-        paypalButtonContainer.innerHTML = ''; // Clear previous buttons
+        paypalButtonContainer.innerHTML = '';
         window.paypal.Buttons({
           createOrder: async () => {
             try {
-              const res = await api<{ orderId: string }>('/api/paypal/create-order', {
+              const res = await api<{orderId: string;}>('/api/paypal/create-order', {
                 method: 'POST',
                 body: JSON.stringify({
-                  items: items.map(item => ({
+                  items: items.map((item) => ({
                     productId: item.id,
                     name: item.name,
                     price: item.price,
                     quantity: item.quantity,
                     size: item.selectedSize,
-                    color: item.selectedColor.name,
+                    color: item.selectedColor.name
                   })),
-                  total,
-                }),
+                  total
+                })
               });
               return res.orderId;
             } catch (error) {
@@ -56,7 +56,7 @@ export function CartDrawer() {
             try {
               const res = await api('/api/paypal/capture-order', {
                 method: 'POST',
-                body: JSON.stringify({ orderId: data.orderID, paymentId: data.payerID }),
+                body: JSON.stringify({ orderId: data.orderID, paymentId: data.payerID })
               });
               clearCart();
               setDrawerOpen(false);
@@ -65,7 +65,7 @@ export function CartDrawer() {
               toast.error('Failed to capture payment.');
               console.error(error);
             }
-          },
+          }
         }).render('#paypal-button-container-drawer');
       }
     }
@@ -76,12 +76,12 @@ export function CartDrawer() {
         <SheetHeader>
           <SheetTitle>Shopping Cart ({items.length})</SheetTitle>
         </SheetHeader>
-        {items.length > 0 ? (
-          <>
+        {items.length > 0 ?
+        <>
             <ScrollArea className="flex-grow pr-4 -mr-4">
               <div className="space-y-4">
-                {items.map((item) => (
-                  <div key={`${item.id}-${item.selectedSize}-${item.selectedColor.name}`} className="flex gap-4">
+                {items.map((item) =>
+              <div key={`${item.id}-${item.selectedSize}-${item.selectedColor.name}`} className="flex gap-4">
                     <img src={item.images[0]} alt={item.name} className="w-24 h-24 rounded-md object-cover" />
                     <div className="flex-grow">
                       <h3 className="font-semibold">{item.name}</h3>
@@ -105,7 +105,7 @@ export function CartDrawer() {
                       </Button>
                     </div>
                   </div>
-                ))}
+              )}
               </div>
             </ScrollArea>
             <SheetFooter className="mt-auto pt-4 border-t">
@@ -121,9 +121,9 @@ export function CartDrawer() {
                 <div id="paypal-button-container-drawer" className="w-full"></div>
               </div>
             </SheetFooter>
-          </>
-        ) : (
-          <div className="flex-grow flex flex-col items-center justify-center text-center">
+          </> :
+
+        <div className="flex-grow flex flex-col items-center justify-center text-center">
             <ShoppingCart className="h-16 w-16 text-muted-foreground mb-4" />
             <h3 className="text-xl font-semibold">Your cart is empty</h3>
             <p className="text-muted-foreground">Add some amazing tees to get started.</p>
@@ -131,8 +131,8 @@ export function CartDrawer() {
               <Link to="/shop">Continue Shopping</Link>
             </Button>
           </div>
-        )}
+        }
       </SheetContent>
-    </Sheet>
-  );
+    </Sheet>);
+
 }
