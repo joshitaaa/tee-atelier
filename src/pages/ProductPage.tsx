@@ -1,19 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Star, ShieldCheck, Truck, Plus, Minus } from 'lucide-react';
+import { Star, Check, ShieldCheck, Truck, Plus, Minus } from 'lucide-react';
 import { Header } from '@/components/shop/Header';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/format';
 import { api } from '@/lib/api-client';
-import type { Product, Order } from '@shared/types';
+import type { Product } from '@shared/types';
 import { useCartStore } from '@/hooks/use-cart';
 import { toast } from 'sonner';
 import { loadPayPalSDK } from '@/lib/paypal-client';
-import { motion } from 'framer-motion';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 async function fetchProductBySlug(slug: string) {
   return api<Product>(`/api/products/slug/${slug}`);
 }
@@ -38,14 +36,14 @@ export function ProductPage() {
     }
   }, [product]);
   useEffect(() => {
-    if (product && !isPayPalReady) {
+    if (product) {
       loadPayPalSDK().then(() => setIsPayPalReady(true)).catch(console.error);
     }
-  }, [product, isPayPalReady]);
+  }, [product]);
   useEffect(() => {
     if (isPayPalReady && product && selectedColor && selectedSize) {
       const paypalButtonContainer = document.getElementById('paypal-button-container-product');
-      if (paypalButtonContainer && window.paypal) {
+      if (paypalButtonContainer) {
         paypalButtonContainer.innerHTML = '';
         window.paypal.Buttons({
           createOrder: async () => {
@@ -70,9 +68,9 @@ export function ProductPage() {
               return '';
             }
           },
-          onApprove: async (data: { orderID: string; payerID: string; }) => {
+          onApprove: async (data) => {
             try {
-              const res = await api<Order>('/api/paypal/capture-order', {
+              const res = await api('/api/paypal/capture-order', {
                 method: 'POST',
                 body: JSON.stringify({ orderId: data.orderID, paymentId: data.payerID }),
               });
@@ -94,14 +92,7 @@ export function ProductPage() {
     }
   };
   if (isLoading) return <ProductPageSkeleton />;
-  if (error || !product) return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-grow center">
-        <p className="text-red-500">Could not load product. Please try again later.</p>
-      </main>
-    </div>
-  );
+  if (error || !product) return <div>Error loading product.</div>;
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
@@ -109,20 +100,19 @@ export function ProductPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-8 md:py-10 lg:py-12">
             <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-              <Carousel className="w-full">
-                <CarouselContent>
+              <div>
+                <div className="aspect-square rounded-lg overflow-hidden mb-4">
+                  <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+                </div>
+                <div className="grid grid-cols-4 gap-4">
                   {product.images.map((img, i) => (
-                    <CarouselItem key={i}>
-                      <div className="aspect-square rounded-lg overflow-hidden shadow-lg">
-                        <img src={img} alt={`${product.name} view ${i + 1}`} className="w-full h-full object-cover" />
-                      </div>
-                    </CarouselItem>
+                    <div key={i} className="aspect-square rounded-md overflow-hidden border-2 border-transparent hover:border-primary transition">
+                      <img src={img} alt={`${product.name} view ${i + 1}`} className="w-full h-full object-cover" />
+                    </div>
                   ))}
-                </CarouselContent>
-                <CarouselPrevious className="left-4" />
-                <CarouselNext className="right-4" />
-              </Carousel>
-              <div className="lg:sticky top-24 self-start">
+                </div>
+              </div>
+              <div>
                 <h1 className="text-3xl lg:text-4xl font-bold font-display mb-2">{product.name}</h1>
                 <div className="flex items-center gap-4 mb-4">
                   <div className="flex items-center">
@@ -143,7 +133,7 @@ export function ProductPage() {
                           key={color.name}
                           onClick={() => setSelectedColor(color)}
                           className={cn(
-                            "h-8 w-8 rounded-full border-2 transition focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                            "h-8 w-8 rounded-full border-2 transition",
                             selectedColor?.name === color.name ? 'border-primary' : 'border-transparent'
                           )}
                         >
@@ -163,7 +153,6 @@ export function ProductPage() {
                           key={size}
                           variant={selectedSize === size ? 'default' : 'outline'}
                           onClick={() => setSelectedSize(size)}
-                          className="transition-all"
                         >
                           {size}
                         </Button>
@@ -185,7 +174,7 @@ export function ProductPage() {
                 </div>
                 <div className="mt-8 space-y-4">
                   <Button size="lg" className="w-full" onClick={handleAddToCart}>Add to Cart</Button>
-                  <div id="paypal-button-container-product" className="w-full min-h-[44px]"></div>
+                  <div id="paypal-button-container-product" className="w-full"></div>
                 </div>
                 <div className="mt-8 space-y-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">

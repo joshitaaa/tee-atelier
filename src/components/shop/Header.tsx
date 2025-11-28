@@ -1,10 +1,10 @@
 import { Link, NavLink } from 'react-router-dom';
 import { Search, ShoppingCart, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useCartItemCount, useCartStore } from '@/hooks/use-cart';
-import { SearchAutocomplete } from './SearchAutocomplete';
 export function Header() {
   const itemCount = useCartItemCount();
   const toggleDrawer = useCartStore((s) => s.toggleDrawer);
@@ -23,15 +23,13 @@ export function Header() {
               }>
                 Shop
               </NavLink>
-               <NavLink to="/admin" className={({ isActive }) =>
-                `transition-colors hover:text-foreground/80 ${isActive ? 'text-foreground' : 'text-foreground/60'}`
-              }>
-                Admin
-              </NavLink>
             </nav>
           </div>
           <div className="flex items-center gap-4">
-            <SearchAutocomplete />
+            <div className="hidden md:block relative w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Search products..." className="pl-9" />
+            </div>
             <Button variant="ghost" size="icon" className="md:hidden">
               <Search className="h-5 w-5" />
             </Button>

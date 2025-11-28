@@ -1,15 +1,15 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
+import { X, Plus, Minus, Trash2 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 import { useCartStore, useCartItems, useCartTotal, useIsCartDrawerOpen } from '@/hooks/use-cart';
 import { formatCurrency } from '@/lib/format';
 import { api } from '@/lib/api-client';
 import { loadPayPalSDK } from '@/lib/paypal-client';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import type { Order } from '@shared/types';
 export function CartDrawer() {
   const isOpen = useIsCartDrawerOpen();
   const setDrawerOpen = useCartStore((s) => s.setDrawerOpen);
@@ -19,31 +19,31 @@ export function CartDrawer() {
   const navigate = useNavigate();
   const [isPayPalReady, setIsPayPalReady] = useState(false);
   useEffect(() => {
-    if (isOpen && items.length > 0 && !isPayPalReady) {
+    if (isOpen && items.length > 0) {
       loadPayPalSDK().then(() => setIsPayPalReady(true)).catch(console.error);
     }
-  }, [isOpen, items.length, isPayPalReady]);
+  }, [isOpen, items.length]);
   useEffect(() => {
     if (isPayPalReady && isOpen && items.length > 0) {
       const paypalButtonContainer = document.getElementById('paypal-button-container-drawer');
-      if (paypalButtonContainer && window.paypal) {
-        paypalButtonContainer.innerHTML = '';
+      if (paypalButtonContainer) {
+        paypalButtonContainer.innerHTML = ''; // Clear previous buttons
         window.paypal.Buttons({
           createOrder: async () => {
             try {
-              const res = await api<{orderId: string;}>('/api/paypal/create-order', {
+              const res = await api<{ orderId: string }>('/api/paypal/create-order', {
                 method: 'POST',
                 body: JSON.stringify({
-                  items: items.map((item) => ({
+                  items: items.map(item => ({
                     productId: item.id,
                     name: item.name,
                     price: item.price,
                     quantity: item.quantity,
                     size: item.selectedSize,
-                    color: item.selectedColor.name
+                    color: item.selectedColor.name,
                   })),
-                  total
-                })
+                  total,
+                }),
               });
               return res.orderId;
             } catch (error) {
@@ -52,11 +52,11 @@ export function CartDrawer() {
               return '';
             }
           },
-          onApprove: async (data: { orderID: string; payerID: string; }) => {
+          onApprove: async (data) => {
             try {
-              const res = await api<Order>('/api/paypal/capture-order', {
+              const res = await api('/api/paypal/capture-order', {
                 method: 'POST',
-                body: JSON.stringify({ orderId: data.orderID, paymentId: data.payerID })
+                body: JSON.stringify({ orderId: data.orderID, paymentId: data.payerID }),
               });
               clearCart();
               setDrawerOpen(false);
@@ -65,7 +65,7 @@ export function CartDrawer() {
               toast.error('Failed to capture payment.');
               console.error(error);
             }
-          }
+          },
         }).render('#paypal-button-container-drawer');
       }
     }
@@ -74,14 +74,14 @@ export function CartDrawer() {
     <Sheet open={isOpen} onOpenChange={setDrawerOpen}>
       <SheetContent className="w-[400px] sm:w-[540px] flex flex-col">
         <SheetHeader>
-          <SheetTitle>Shopping Cart ({items.reduce((acc, item) => acc + item.quantity, 0)})</SheetTitle>
+          <SheetTitle>Shopping Cart ({items.length})</SheetTitle>
         </SheetHeader>
-        {items.length > 0 ?
-        <>
+        {items.length > 0 ? (
+          <>
             <ScrollArea className="flex-grow pr-4 -mr-4">
               <div className="space-y-4">
-                {items.map((item) =>
-              <div key={`${item.id}-${item.selectedSize}-${item.selectedColor.name}`} className="flex gap-4">
+                {items.map((item) => (
+                  <div key={`${item.id}-${item.selectedSize}-${item.selectedColor.name}`} className="flex gap-4">
                     <img src={item.images[0]} alt={item.name} className="w-24 h-24 rounded-md object-cover" />
                     <div className="flex-grow">
                       <h3 className="font-semibold">{item.name}</h3>
@@ -105,7 +105,7 @@ export function CartDrawer() {
                       </Button>
                     </div>
                   </div>
-              )}
+                ))}
               </div>
             </ScrollArea>
             <SheetFooter className="mt-auto pt-4 border-t">
@@ -115,14 +115,15 @@ export function CartDrawer() {
                   <span>{formatCurrency(total)}</span>
                 </div>
                 <p className="text-sm text-muted-foreground text-center">Shipping & taxes calculated at checkout.</p>
-                <Button asChild size="lg" className="w-full" onClick={() => setDrawerOpen(false)}>
+                <Button asChild size="lg" className="w-full">
                   <Link to="/cart">Go to Checkout</Link>
                 </Button>
-                <div id="paypal-button-container-drawer" className="w-full min-h-[44px]"></div>
+                <div id="paypal-button-container-drawer" className="w-full"></div>
               </div>
             </SheetFooter>
-          </> :
-        <div className="flex-grow flex flex-col items-center justify-center text-center">
+          </>
+        ) : (
+          <div className="flex-grow flex flex-col items-center justify-center text-center">
             <ShoppingCart className="h-16 w-16 text-muted-foreground mb-4" />
             <h3 className="text-xl font-semibold">Your cart is empty</h3>
             <p className="text-muted-foreground">Add some amazing tees to get started.</p>
@@ -130,7 +131,8 @@ export function CartDrawer() {
               <Link to="/shop">Continue Shopping</Link>
             </Button>
           </div>
-        }
+        )}
       </SheetContent>
-    </Sheet>);
+    </Sheet>
+  );
 }

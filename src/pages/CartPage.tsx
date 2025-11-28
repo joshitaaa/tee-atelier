@@ -3,32 +3,28 @@ import { Header } from '@/components/shop/Header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { useCartItems, useCartStore, useCartTotals } from '@/hooks/use-cart';
+import { useCartItems, useCartTotal, useCartStore } from '@/hooks/use-cart';
 import { formatCurrency } from '@/lib/format';
-import { Plus, Minus, Trash2, ShoppingCart, X } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { loadPayPalSDK } from '@/lib/paypal-client';
 import { useEffect, useState } from 'react';
-import type { Order } from '@shared/types';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 export function CartPage() {
   const items = useCartItems();
-  const { subtotal, shippingCost, discount, total, appliedCoupon, couponDiscountPercentage } = useCartTotals();
-  const { updateQuantity, removeItem, clearCart, applyCoupon, removeCoupon } = useCartStore.getState();
+  const total = useCartTotal();
+  const { updateQuantity, removeItem, clearCart } = useCartStore.getState();
   const navigate = useNavigate();
   const [isPayPalReady, setIsPayPalReady] = useState(false);
-  const [couponCode, setCouponCode] = useState('');
   useEffect(() => {
-    if (items.length > 0 && !isPayPalReady) {
+    if (items.length > 0) {
       loadPayPalSDK().then(() => setIsPayPalReady(true)).catch(console.error);
     }
-  }, [items.length, isPayPalReady]);
+  }, [items.length]);
   useEffect(() => {
     if (isPayPalReady && items.length > 0) {
       const paypalButtonContainer = document.getElementById('paypal-button-container-cart');
-      if (paypalButtonContainer && window.paypal) {
+      if (paypalButtonContainer) {
         paypalButtonContainer.innerHTML = '';
         window.paypal.Buttons({
           createOrder: async () => {
@@ -53,9 +49,9 @@ export function CartPage() {
               return '';
             }
           },
-          onApprove: async (data: { orderID: string; payerID: string; }) => {
+          onApprove: async (data) => {
             try {
-              const res = await api<Order>('/api/paypal/capture-order', {
+              const res = await api('/api/paypal/capture-order', {
                 method: 'POST',
                 body: JSON.stringify({ orderId: data.orderID, paymentId: data.payerID }),
               });
@@ -71,7 +67,7 @@ export function CartPage() {
   }, [isPayPalReady, items, total, navigate, clearCart]);
   const handleGuestCheckout = async () => {
     try {
-      const res = await api<Order>('/api/orders', {
+      const res = await api('/api/orders', {
         method: 'POST',
         body: JSON.stringify({
           items: items.map(item => ({
@@ -91,11 +87,6 @@ export function CartPage() {
       toast.error('Failed to complete order.');
     }
   };
-  const handleApplyCoupon = () => {
-    if (couponCode.trim()) {
-      applyCoupon(couponCode.trim());
-    }
-  };
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
@@ -104,7 +95,7 @@ export function CartPage() {
           <div className="py-8 md:py-10 lg:py-12">
             <h1 className="text-4xl font-bold font-display mb-8">Your Cart</h1>
             {items.length > 0 ? (
-              <div className="grid lg:grid-cols-3 gap-8 items-start">
+              <div className="grid lg:grid-cols-3 gap-8">
                 <div className="lg:col-span-2">
                   <Card>
                     <CardContent className="p-6 space-y-6">
@@ -135,7 +126,7 @@ export function CartPage() {
                     </CardContent>
                   </Card>
                 </div>
-                <div className="lg:sticky top-24">
+                <div>
                   <Card>
                     <CardHeader>
                       <CardTitle>Order Summary</CardTitle>
@@ -143,44 +134,21 @@ export function CartPage() {
                     <CardContent className="space-y-4">
                       <div className="flex justify-between">
                         <span>Subtotal</span>
-                        <span>{formatCurrency(subtotal)}</span>
+                        <span>{formatCurrency(total)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Shipping</span>
-                        <span>{shippingCost > 0 ? formatCurrency(shippingCost) : 'Free'}</span>
+                        <span>Free</span>
                       </div>
-                      {appliedCoupon && (
-                        <div className="flex justify-between text-green-600">
-                          <span>Discount ({couponDiscountPercentage}%)</span>
-                          <span>-{formatCurrency(discount)}</span>
-                        </div>
-                      )}
                       <Separator />
                       <div className="flex justify-between font-bold text-lg">
                         <span>Total</span>
                         <span>{formatCurrency(total)}</span>
                       </div>
-                      <Separator />
-                      {!appliedCoupon ? (
-                        <div className="flex gap-2">
-                          <Input placeholder="Coupon code" value={couponCode} onChange={(e) => setCouponCode(e.target.value)} />
-                          <Button onClick={handleApplyCoupon}>Apply</Button>
-                        </div>
-                      ) : (
-                        <div className="flex justify-between items-center">
-                          <Badge>
-                            {appliedCoupon}
-                            <Button variant="ghost" size="icon" className="h-4 w-4 ml-1" onClick={removeCoupon}>
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </Badge>
-                          <span className="text-sm text-green-600">Coupon applied!</span>
-                        </div>
-                      )}
                     </CardContent>
                     <CardFooter className="flex-col gap-2">
                       <Button size="lg" className="w-full" onClick={handleGuestCheckout}>Complete Order (Mock)</Button>
-                      <div id="paypal-button-container-cart" className="w-full min-h-[44px]"></div>
+                      <div id="paypal-button-container-cart" className="w-full"></div>
                     </CardFooter>
                   </Card>
                 </div>
