@@ -1,15 +1,15 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Plus, Minus, Trash2 } from 'lucide-react';
+import { X, Plus, Minus, Trash2, ShoppingCart } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { useCartStore, useCartItems, useCartTotal, useIsCartDrawerOpen } from '@/hooks/use-cart';
 import { formatCurrency } from '@/lib/format';
 import { api } from '@/lib/api-client';
 import { loadPayPalSDK } from '@/lib/paypal-client';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';interface ShoppingCartProps {children?: React.ReactNode;className?: string;style?: React.CSSProperties;[key: string]: unknown;}
+import { toast } from 'sonner';
+import type { Order } from '@shared/types';
 export function CartDrawer() {
   const isOpen = useIsCartDrawerOpen();
   const setDrawerOpen = useCartStore((s) => s.setDrawerOpen);
@@ -19,14 +19,14 @@ export function CartDrawer() {
   const navigate = useNavigate();
   const [isPayPalReady, setIsPayPalReady] = useState(false);
   useEffect(() => {
-    if (isOpen && items.length > 0) {
+    if (isOpen && items.length > 0 && !isPayPalReady) {
       loadPayPalSDK().then(() => setIsPayPalReady(true)).catch(console.error);
     }
-  }, [isOpen, items.length]);
+  }, [isOpen, items.length, isPayPalReady]);
   useEffect(() => {
     if (isPayPalReady && isOpen && items.length > 0) {
       const paypalButtonContainer = document.getElementById('paypal-button-container-drawer');
-      if (paypalButtonContainer) {
+      if (paypalButtonContainer && window.paypal) {
         paypalButtonContainer.innerHTML = '';
         window.paypal.Buttons({
           createOrder: async () => {
@@ -52,9 +52,9 @@ export function CartDrawer() {
               return '';
             }
           },
-          onApprove: async (data) => {
+          onApprove: async (data: { orderID: string; payerID: string; }) => {
             try {
-              const res = await api('/api/paypal/capture-order', {
+              const res = await api<Order>('/api/paypal/capture-order', {
                 method: 'POST',
                 body: JSON.stringify({ orderId: data.orderID, paymentId: data.payerID })
               });
@@ -74,7 +74,7 @@ export function CartDrawer() {
     <Sheet open={isOpen} onOpenChange={setDrawerOpen}>
       <SheetContent className="w-[400px] sm:w-[540px] flex flex-col">
         <SheetHeader>
-          <SheetTitle>Shopping Cart ({items.length})</SheetTitle>
+          <SheetTitle>Shopping Cart ({items.reduce((acc, item) => acc + item.quantity, 0)})</SheetTitle>
         </SheetHeader>
         {items.length > 0 ?
         <>
@@ -115,14 +115,13 @@ export function CartDrawer() {
                   <span>{formatCurrency(total)}</span>
                 </div>
                 <p className="text-sm text-muted-foreground text-center">Shipping & taxes calculated at checkout.</p>
-                <Button asChild size="lg" className="w-full">
+                <Button asChild size="lg" className="w-full" onClick={() => setDrawerOpen(false)}>
                   <Link to="/cart">Go to Checkout</Link>
                 </Button>
-                <div id="paypal-button-container-drawer" className="w-full"></div>
+                <div id="paypal-button-container-drawer" className="w-full min-h-[44px]"></div>
               </div>
             </SheetFooter>
           </> :
-
         <div className="flex-grow flex flex-col items-center justify-center text-center">
             <ShoppingCart className="h-16 w-16 text-muted-foreground mb-4" />
             <h3 className="text-xl font-semibold">Your cart is empty</h3>
@@ -134,5 +133,4 @@ export function CartDrawer() {
         }
       </SheetContent>
     </Sheet>);
-
 }

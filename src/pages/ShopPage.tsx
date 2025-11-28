@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { FadersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { Header } from '@/components/shop/Header';
 import { ProductCard, ProductCardSkeleton } from '@/components/shop/ProductCard';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api-client';
 import type { Product } from '@shared/types';
+import { motion } from 'framer-motion';
 async function fetchProducts() {
   return api<{ items: Product[] }>('/api/products');
 }
@@ -13,6 +14,19 @@ export function ShopPage() {
     queryKey: ['products'],
     queryFn: fetchProducts,
   });
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1,
+      },
+    },
+  };
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: { y: 0, opacity: 1 },
+  };
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
@@ -22,7 +36,7 @@ export function ShopPage() {
             <div className="flex justify-between items-center mb-8">
               <h1 className="text-4xl font-bold font-display">Shop All Tees</h1>
               <Button variant="outline">
-                <FadersHorizontal className="mr-2 h-4 w-4" />
+                <SlidersHorizontal className="mr-2 h-4 w-4" />
                 Filter
               </Button>
             </div>
@@ -37,11 +51,18 @@ export function ShopPage() {
                 <p className="text-red-500">Failed to load products. Please try again later.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
+              <motion.div
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8"
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
+              >
                 {data?.items.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <motion.div key={product.id} variants={itemVariants}>
+                    <ProductCard product={product} />
+                  </motion.div>
                 ))}
-              </div>
+              </motion.div>
             )}
           </div>
         </div>

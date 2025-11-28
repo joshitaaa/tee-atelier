@@ -1,6 +1,12 @@
 // DEV NOTE: Replace 'sb' with your actual sandbox or production client ID.
 const CLIENT_ID = 'sb';
 const SCRIPT_ID = 'paypal-sdk-script';
+// Augment the Window interface to include the paypal property
+declare global {
+  interface Window {
+    paypal?: any; // Using 'any' for simplicity, can be replaced with more specific PayPal types if available
+  }
+}
 let scriptPromise: Promise<typeof window.paypal> | null = null;
 export function loadPayPalSDK(): Promise<typeof window.paypal> {
   if (scriptPromise) {

@@ -10,6 +10,7 @@ import { api } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { loadPayPalSDK } from '@/lib/paypal-client';
 import { useEffect, useState } from 'react';
+import type { Order } from '@shared/types';
 export function CartPage() {
   const items = useCartItems();
   const total = useCartTotal();
@@ -17,14 +18,14 @@ export function CartPage() {
   const navigate = useNavigate();
   const [isPayPalReady, setIsPayPalReady] = useState(false);
   useEffect(() => {
-    if (items.length > 0) {
+    if (items.length > 0 && !isPayPalReady) {
       loadPayPalSDK().then(() => setIsPayPalReady(true)).catch(console.error);
     }
-  }, [items.length]);
+  }, [items.length, isPayPalReady]);
   useEffect(() => {
     if (isPayPalReady && items.length > 0) {
       const paypalButtonContainer = document.getElementById('paypal-button-container-cart');
-      if (paypalButtonContainer) {
+      if (paypalButtonContainer && window.paypal) {
         paypalButtonContainer.innerHTML = '';
         window.paypal.Buttons({
           createOrder: async () => {
@@ -49,9 +50,9 @@ export function CartPage() {
               return '';
             }
           },
-          onApprove: async (data) => {
+          onApprove: async (data: { orderID: string; payerID: string; }) => {
             try {
-              const res = await api('/api/paypal/capture-order', {
+              const res = await api<Order>('/api/paypal/capture-order', {
                 method: 'POST',
                 body: JSON.stringify({ orderId: data.orderID, paymentId: data.payerID }),
               });
@@ -67,7 +68,7 @@ export function CartPage() {
   }, [isPayPalReady, items, total, navigate, clearCart]);
   const handleGuestCheckout = async () => {
     try {
-      const res = await api('/api/orders', {
+      const res = await api<Order>('/api/orders', {
         method: 'POST',
         body: JSON.stringify({
           items: items.map(item => ({
@@ -148,7 +149,7 @@ export function CartPage() {
                     </CardContent>
                     <CardFooter className="flex-col gap-2">
                       <Button size="lg" className="w-full" onClick={handleGuestCheckout}>Complete Order (Mock)</Button>
-                      <div id="paypal-button-container-cart" className="w-full"></div>
+                      <div id="paypal-button-container-cart" className="w-full min-h-[44px]"></div>
                     </CardFooter>
                   </Card>
                 </div>

@@ -48,7 +48,7 @@ export class ProductEntity extends IndexedEntity<Product> {
     rating: 0,
   };
   static seedData = MOCK_PRODUCTS;
-  static keyOf(state: Product): string {
+  static override keyOf(state: Product): string {
     return state.slug;
   }
 }
